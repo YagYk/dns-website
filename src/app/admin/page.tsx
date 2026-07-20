@@ -49,9 +49,10 @@ export default function AdminPage() {
     }
   };
 
-  const handleEdit = (product: Product) => {
+  const handleEdit = (product: any) => {
     setEditingProduct(product);
-    setImagePreview(product.imageUrl !== "/placeholder-product.jpg" ? product.imageUrl : null);
+    const imgUrl = product.image_url || product.imageUrl;
+    setImagePreview(imgUrl && imgUrl !== "/placeholder-product.jpg" ? imgUrl : null);
     setActiveTab("form");
   };
 
@@ -78,7 +79,7 @@ export default function AdminPage() {
       gst: parseInt((form.elements.namedItem("gst") as HTMLSelectElement).value),
       description: (form.elements.namedItem("description") as HTMLTextAreaElement).value,
       tags: [(form.elements.namedItem("category") as HTMLSelectElement).value, (form.elements.namedItem("brand") as HTMLInputElement).value.toLowerCase()],
-      image_url: "/placeholder-product.jpg", // Default, will update if file is uploaded
+      image_url: "/placeholder-product.jpg",
       active: true,
     };
 
@@ -98,14 +99,26 @@ export default function AdminPage() {
           .from('product-images')
           .getPublicUrl(fileName);
         productData.image_url = publicUrl;
+      } else if (uploadError) {
+        console.error('Image upload error:', uploadError);
+        setToastMessage("Image upload failed: " + uploadError.message + ". Product saved without new image.");
       }
-    } else if (editingProduct && editingProduct.imageUrl) {
+    } else if (editingProduct) {
       // Retain existing image if not uploading a new one
-      productData.image_url = editingProduct.imageUrl;
+      const existingImg = (editingProduct as any).image_url || editingProduct.imageUrl;
+      if (existingImg) productData.image_url = existingImg;
     }
 
-    // Upsert into Supabase
-    const { error } = await supabase.from('products').upsert(productData);
+    // Use update for existing products (preserves created_at & position), insert for new
+    let error;
+    if (editingProduct) {
+      const { id, ...updateData } = productData;
+      const result = await supabase.from('products').update(updateData).eq('id', productData.id);
+      error = result.error;
+    } else {
+      const result = await supabase.from('products').insert(productData);
+      error = result.error;
+    }
 
     setIsSubmitting(false);
 

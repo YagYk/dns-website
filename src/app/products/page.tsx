@@ -25,7 +25,8 @@ function ProductsContent() {
         .from('products')
         .select('*')
         .eq('active', true)
-        .order('created_at', { ascending: false });
+        .order('category', { ascending: true })
+        .order('name', { ascending: true });
       
       if (data) {
         setProductsList(data as Product[]);
