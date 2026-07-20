@@ -89,19 +89,31 @@ export default function AdminPage() {
 
     if (file) {
       const fileExt = file.name.split('.').pop();
-      const fileName = `${productData.id}-${Math.random()}.${fileExt}`;
+      const fileName = `${productData.id}-${Date.now()}.${fileExt}`;
+      
+      setToastMessage(`Uploading image (${(file.size / 1024).toFixed(0)} KB)...`);
+
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from('product-images')
-        .upload(fileName, file);
+        .upload(fileName, file, {
+          cacheControl: '3600',
+          upsert: true,
+        });
       
-      if (!uploadError && uploadData) {
+      if (uploadError) {
+        console.error('Image upload error:', uploadError);
+        setToastMessage(`⚠️ Upload failed: ${uploadError.message}`);
+        // Still continue to save product without new image
+        if (editingProduct) {
+          const existingImg = (editingProduct as any).image_url || editingProduct.imageUrl;
+          if (existingImg) productData.image_url = existingImg;
+        }
+      } else {
         const { data: { publicUrl } } = supabase.storage
           .from('product-images')
           .getPublicUrl(fileName);
         productData.image_url = publicUrl;
-      } else if (uploadError) {
-        console.error('Image upload error:', uploadError);
-        setToastMessage("Image upload failed: " + uploadError.message + ". Product saved without new image.");
+        setToastMessage(`✅ Image uploaded! URL: ${publicUrl.substring(0, 60)}...`);
       }
     } else if (editingProduct) {
       // Retain existing image if not uploading a new one
