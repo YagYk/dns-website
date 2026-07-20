@@ -6,6 +6,9 @@ import { supabase } from "@/lib/supabase";
 import ProductCard from "@/components/ProductCard";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
+
+const PDFCatalogButton = dynamic(() => import("@/components/PDFCatalog"), { ssr: false });
 
 function ProductsContent() {
   const searchParams = useSearchParams();
@@ -84,9 +87,13 @@ function ProductsContent() {
             <h1 className="text-3xl sm:text-4xl font-extrabold text-primary tracking-tight mb-3">
               Wholesale Catalog
             </h1>
-            <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto">
+            <p className="text-text-muted text-sm sm:text-base max-w-2xl mx-auto mb-4">
               Browse our complete range. Select multiple products to send a bulk inquiry on WhatsApp.
             </p>
+            {/* Download PDF Button */}
+            <div className="flex justify-center mb-4">
+              <PDFCatalogButton products={productsList} />
+            </div>
           </div>
           
           {/* Search Bar */}
